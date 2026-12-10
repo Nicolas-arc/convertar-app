@@ -165,7 +165,7 @@ app.get('/panel', (req, res) => {
 // ── Servir snippet.js como archivo estático ───────────
 app.get('/snippet.js', (req, res) => {
   res.setHeader('Content-Type', 'application/javascript');
-  res.setHeader('Cache-Control', 'public, max-age=300');
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'snippet.js'));
 });
 
