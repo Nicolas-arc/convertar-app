@@ -168,11 +168,6 @@
       });
     }
 
-    // Home — accesos rápidos (entre carrusel y más vendidos)
-    if (pathActual === '/' || pathActual === '') {
-      runHomeAccesos();
-    }
-
     // Combos — hero Option D
     if (pathActual.indexOf('/combos-home') > -1) {
       runHeroCombos();
