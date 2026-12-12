@@ -387,7 +387,7 @@ app.get('/api/tn/test', async (req, res) => {
   if (!token || !storeId) return res.json({ ok: false, tokenPreview, storeId: storeId || 'NO CONFIGURADO', error: 'Variables no configuradas' });
   try {
     const r = await fetch(`https://api.tiendanube.com/v1/${storeId}/store`, {
-      headers: { 'Authentication': `bearer ${token}`, 'User-Agent': 'ConvertAR (nicolas@pintoshome.com)' }
+      headers: { 'Authentication': `bearer ${token}`, 'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)' }
     });
     const body = await r.text();
     res.json({ ok: r.ok, status: r.status, tokenPreview, storeId, response: body.slice(0,200) });
@@ -398,9 +398,12 @@ app.get('/api/tn/test', async (req, res) => {
 
 // ── NÚMERO DE ORDEN (botón WhatsApp del checkout) ─
 // GET /api/tn/orden?id=2084023905 → { number: 58287 }
-// Público: lo llama el script NubeSDK desde la página de éxito. Devuelve solo el número.
+// GET /api/tn/orden?id=2084023905&token=18b9… → además { nombre, dni, pendiente }
+// Público: lo llaman el script NubeSDK y static/checkout-wa.js desde la página de éxito.
+// Nombre y DNI solo se devuelven si el token coincide con el de la URL de éxito del pedido.
 app.get('/api/tn/orden', async (req, res) => {
   const id = String(req.query.id || '');
+  const token = String(req.query.token || '');
   if (!/^\d+$/.test(id)) return res.status(400).json({ error: 'id inválido' });
 
   const TN_TOKEN    = process.env.TN_TOKEN;
@@ -408,12 +411,21 @@ app.get('/api/tn/orden', async (req, res) => {
   if (!TN_TOKEN || !TN_STORE_ID) return res.status(503).json({ error: 'TN_TOKEN o TN_STORE_ID no configurados en Railway' });
 
   try {
-    const r = await fetch(`https://api.tiendanube.com/v1/${TN_STORE_ID}/orders/${id}?fields=number`, {
-      headers: { 'Authentication': `bearer ${TN_TOKEN}`, 'User-Agent': 'ConvertAR (nicolas@pintoshome.com)' }
+    const fields = 'number,token,contact_name,billing_name,contact_identification,payment_status,status';
+    const r = await fetch(`https://api.tiendanube.com/v1/${TN_STORE_ID}/orders/${id}?fields=${fields}`, {
+      headers: { 'Authentication': `bearer ${TN_TOKEN}`, 'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)' }
     });
     if (!r.ok) return res.status(r.status).json({ error: `TN API error ${r.status}` });
-    const { number } = await r.json();
-    res.json({ number });
+    const o = await r.json();
+    if (token && o.token && token === o.token) {
+      return res.json({
+        number: o.number,
+        nombre: o.contact_name || o.billing_name || '',
+        dni: o.contact_identification || '',
+        pendiente: o.payment_status === 'pending' && o.status !== 'cancelled'
+      });
+    }
+    res.json({ number: o.number });
   } catch(e) {
     res.status(500).json({ error: e.message });
   }
@@ -435,7 +447,7 @@ app.get('/api/tn/products', async (req, res) => {
   const TN_BASE = `https://api.tiendanube.com/v1/${TN_STORE_ID}`;
   const TN_HEADERS = {
     'Authentication': `bearer ${TN_TOKEN}`,
-    'User-Agent': 'ConvertAR (nicolas@pintoshome.com)'
+    'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)'
   };
 
   try {
@@ -484,7 +496,7 @@ app.get('/api/tn/product', async (req, res) => {
   const TN_BASE     = `https://api.tiendanube.com/v1/${TN_STORE_ID}`;
   const TN_HEADERS  = {
     'Authentication': `bearer ${TN_TOKEN}`,
-    'User-Agent': 'ConvertAR (nicolas@pintoshome.com)',
+    'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)',
     'Content-Type': 'application/json'
   };
 
@@ -655,7 +667,7 @@ app.get('/api/recent-orders', async (req, res) => {
 
   const TN_HEADERS = {
     'Authentication': `bearer ${TN_TOKEN}`,
-    'User-Agent': 'ConvertAR (nicolas@pintoshome.com)',
+    'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)',
     'Content-Type': 'application/json'
   };
 
@@ -847,7 +859,7 @@ app.get('/api/catalogo-cortinas', async (req, res) => {
   if (!TN_TOKEN || !TN_STORE_ID) return res.status(503).json({ error: 'TN no configurado' });
 
   try {
-    const headers = { 'Authentication': `bearer ${TN_TOKEN}`, 'User-Agent': 'ConvertAR (nicolas@pintoshome.com)' };
+    const headers = { 'Authentication': `bearer ${TN_TOKEN}`, 'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)' };
     const r = await fetch(`https://api.tiendanube.com/v1/${TN_STORE_ID}/products?per_page=200&published=true`, { headers });
     if (!r.ok) throw new Error(`TN ${r.status}`);
     const products = await r.json();
