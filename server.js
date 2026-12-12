@@ -411,7 +411,7 @@ app.get('/api/tn/orden', async (req, res) => {
   if (!TN_TOKEN || !TN_STORE_ID) return res.status(503).json({ error: 'TN_TOKEN o TN_STORE_ID no configurados en Railway' });
 
   try {
-    const fields = 'number,token,contact_name,billing_name,contact_identification,payment_status,status';
+    const fields = 'number,token,contact_name,billing_name,contact_identification,payment_status,status,gateway_name';
     const r = await fetch(`https://api.tiendanube.com/v1/${TN_STORE_ID}/orders/${id}?fields=${fields}`, {
       headers: { 'Authentication': `bearer ${TN_TOKEN}`, 'User-Agent': 'ConvertAR (https://www.pintoshogar.com.ar)' }
     });
@@ -422,7 +422,8 @@ app.get('/api/tn/orden', async (req, res) => {
         number: o.number,
         nombre: o.contact_name || o.billing_name || '',
         dni: o.contact_identification || '',
-        pendiente: o.payment_status === 'pending' && o.status !== 'cancelled'
+        pendiente: o.payment_status === 'pending' && o.status !== 'cancelled',
+        transferencia: /transferencia/i.test(o.gateway_name || '')
       });
     }
     res.json({ number: o.number });
